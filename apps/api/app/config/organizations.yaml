@@ -32,3 +32,10 @@
   description: PDF accessibility testing resource focused on PDF/UA, WCAG, and manual validation.
   authority_score: 95
   verified: true
+
+- slug: pdf-association
+  name: PDF Association
+  website: https://pdfa.org
+  description: Vendor-neutral PDF technical community focused on PDF standards, interoperability, and accessibility.
+  authority_score: 95
+  verified: true

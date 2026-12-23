@@ -36,3 +36,15 @@
   scraper_item_selector: ".neos-contentcollection"
   scraper_title_selector: "h2"
   scraper_link_selector: "a[href]"
+
+- organization: pdf-association
+  name: PDF Association News
+  url: https://pdfa.org/news/
+  connector_type: scraper
+  source_type: document_accessibility
+  refresh_minutes: 240
+  active: false
+  health_status: degraded
+  inactive_reason: >-
+    Previous automated retrieval attempts returned HTTP 403 Forbidden
+    with an anti-bot challenge page.

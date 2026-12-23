@@ -286,3 +286,85 @@ def test_seed_deactivates_removed_source_without_losing_telemetry(
     assert updated.consecutive_failures == 3
     assert updated.consecutive_empty_results == 2
     assert updated.last_error == existing_source.last_error
+
+
+def test_seed_creates_and_updates_inactive_reason(monkeypatch):
+    organization_repository = FakeOrganizationRepository()
+
+    organization_entries = [
+        {
+            "slug": "example",
+            "name": "Example Organization",
+            "website": "https://example.com",
+        }
+    ]
+
+    source_entries = [
+        {
+            "organization": "example",
+            "name": "Example News",
+            "url": "https://example.com/feed.xml",
+            "source_type": "news",
+            "connector_type": "rss",
+            "active": False,
+            "inactive_reason": "Feed temporarily unavailable.",
+        }
+    ]
+
+    monkeypatch.setattr(
+        FakeSourceRepository,
+        "existing_source",
+        None,
+    )
+    monkeypatch.setattr(
+        FakeSourceRepository,
+        "updated_source",
+        None,
+    )
+    monkeypatch.setattr(
+        seed_module,
+        "SessionLocal",
+        lambda: FakeSession(),
+    )
+    monkeypatch.setattr(
+        seed_module,
+        "SqlAlchemyOrganizationRepository",
+        lambda session: organization_repository,
+    )
+    monkeypatch.setattr(
+        seed_module,
+        "SqlAlchemySourceRepository",
+        lambda session: FakeSourceRepository(),
+    )
+    monkeypatch.setattr(
+        seed_module,
+        "load_organizations",
+        lambda: organization_entries,
+    )
+    monkeypatch.setattr(
+        seed_module,
+        "load_sources",
+        lambda: source_entries,
+    )
+
+    seed_module.seed()
+
+    created = FakeSourceRepository.existing_source
+
+    assert created is not None
+    assert created.active is False
+    assert created.inactive_reason == "Feed temporarily unavailable."
+    assert FakeSourceRepository.updated_source is None
+
+    source_entries[0]["inactive_reason"] = (
+        "Feed discontinued by publisher."
+    )
+
+    seed_module.seed()
+
+    updated = FakeSourceRepository.updated_source
+
+    assert updated is not None
+    assert updated.id == created.id
+    assert updated.active is False
+    assert updated.inactive_reason == "Feed discontinued by publisher."
