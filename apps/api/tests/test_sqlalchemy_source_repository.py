@@ -203,3 +203,86 @@ def test_get_by_url(
     result = source_repository.get_by_url(source.url)
 
     assert result == source
+
+
+def test_save_and_retrieve_inactive_reason(
+    database_session: Session,
+) -> None:
+    organization_repository = SqlAlchemyOrganizationRepository(database_session)
+    source_repository = SqlAlchemySourceRepository(database_session)
+
+    organization = create_organization()
+    organization_repository.save(organization)
+
+    source = create_source(
+        organization_id=organization.id,
+    )
+    source.active = False
+    source.inactive_reason = "Automated retrieval blocked."
+
+    source_repository.save(source)
+    database_session.expire_all()
+
+    result = source_repository.get_by_id(source.id)
+
+    assert result is not None
+    assert result.active is False
+    assert result.inactive_reason == "Automated retrieval blocked."
+    assert result == source
+
+
+def test_update_inactive_reason(
+    database_session: Session,
+) -> None:
+    organization_repository = SqlAlchemyOrganizationRepository(database_session)
+    source_repository = SqlAlchemySourceRepository(database_session)
+
+    organization = create_organization()
+    organization_repository.save(organization)
+
+    source = create_source(
+        organization_id=organization.id,
+    )
+    source.active = False
+    source.inactive_reason = "Feed unavailable."
+
+    source_repository.save(source)
+
+    source.inactive_reason = "Automated retrieval blocked."
+    source_repository.update(source)
+    database_session.expire_all()
+
+    result = source_repository.get_by_id(source.id)
+
+    assert result is not None
+    assert result.active is False
+    assert result.inactive_reason == "Automated retrieval blocked."
+
+
+def test_clear_inactive_reason_on_reactivation(
+    database_session: Session,
+) -> None:
+    organization_repository = SqlAlchemyOrganizationRepository(database_session)
+    source_repository = SqlAlchemySourceRepository(database_session)
+
+    organization = create_organization()
+    organization_repository.save(organization)
+
+    source = create_source(
+        organization_id=organization.id,
+    )
+    source.active = False
+    source.inactive_reason = "Feed unavailable."
+
+    source_repository.save(source)
+
+    source.active = True
+    source.inactive_reason = None
+    source_repository.update(source)
+    database_session.expire_all()
+
+    result = source_repository.get_by_id(source.id)
+
+    assert result is not None
+    assert result.active is True
+    assert result.inactive_reason is None

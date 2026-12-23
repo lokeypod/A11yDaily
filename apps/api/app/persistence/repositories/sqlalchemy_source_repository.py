@@ -9,7 +9,7 @@ from app.persistence.models.source import SourceModel
 from app.repositories.source_repository import SourceRepository
 
 
-class SqlAlchemySourceRepository(SourceRepository): 
+class SqlAlchemySourceRepository(SourceRepository):
     """Persist sources using SQLAlchemy."""
 
     def __init__(
@@ -131,6 +131,7 @@ class SqlAlchemySourceRepository(SourceRepository):
         model.consecutive_failures = source.consecutive_failures
         model.consecutive_empty_results = source.consecutive_empty_results
         model.last_error = source.last_error
+        model.inactive_reason = source.inactive_reason
         model.refresh_minutes = source.refresh_minutes
         model.description = source.description
         model.scraper_item_selector = source.scraper_item_selector

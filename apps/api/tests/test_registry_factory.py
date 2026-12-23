@@ -102,3 +102,76 @@ def test_registry_factory_applies_defaults() -> None:
     assert source.authority_score == 50
     assert source.active is True
     assert source.refresh_minutes == 60
+    assert source.inactive_reason is None
+
+
+def test_create_inactive_source_with_reason() -> None:
+    organization_entries = [
+        {
+            "slug": "w3c",
+            "name": "W3C",
+            "website": "https://www.w3.org",
+        }
+    ]
+
+    _, organizations_by_slug = create_organizations(
+        organization_entries,
+    )
+
+    source_entries = [
+        {
+            "organization": "w3c",
+            "name": "WAI News",
+            "url": "https://www.w3.org/WAI/news/",
+            "source_type": "standards",
+            "connector_type": "rss",
+            "active": False,
+            "inactive_reason": "Automated retrieval blocked.",
+        }
+    ]
+
+    sources = create_sources(
+        source_entries,
+        organizations_by_slug,
+    )
+
+    source = sources[0]
+
+    assert source.active is False
+    assert source.inactive_reason == "Automated retrieval blocked."
+
+
+def test_create_active_source_clears_inactive_reason() -> None:
+    organization_entries = [
+        {
+            "slug": "w3c",
+            "name": "W3C",
+            "website": "https://www.w3.org",
+        }
+    ]
+
+    _, organizations_by_slug = create_organizations(
+        organization_entries,
+    )
+
+    source_entries = [
+        {
+            "organization": "w3c",
+            "name": "WAI News",
+            "url": "https://www.w3.org/WAI/news/",
+            "source_type": "standards",
+            "connector_type": "rss",
+            "active": True,
+            "inactive_reason": "Previous retrieval failure.",
+        }
+    ]
+
+    sources = create_sources(
+        source_entries,
+        organizations_by_slug,
+    )
+
+    source = sources[0]
+
+    assert source.active is True
+    assert source.inactive_reason is None

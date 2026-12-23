@@ -104,15 +104,22 @@ class SourceModel(Base):
         nullable=True,
     )
 
+    inactive_reason: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+
     scraper_item_selector: Mapped[str | None] = mapped_column(
-    String,
-    nullable=True,
+        String,
+        nullable=True,
 )
+
     scraper_title_selector: Mapped[str | None] = mapped_column(
-    String,
-    nullable=True,
+        String,
+        nullable=True,
 )
+
     scraper_link_selector: Mapped[str | None] = mapped_column(
-    String,
-    nullable=True,
+        String,
+        nullable=True,
 )

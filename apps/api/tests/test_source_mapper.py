@@ -53,3 +53,38 @@ def test_mapper_converts_scraper_connector_type_to_enum() -> None:
     restored_source = SourceMapper.to_domain(model)
 
     assert restored_source.connector_type is ConnectorType.SCRAPER
+
+
+def test_mapper_preserves_inactive_reason_in_model() -> None:
+    source = create_source()
+    source.active = False
+    source.inactive_reason = "Automated retrieval blocked."
+
+    model = SourceMapper.to_model(source)
+
+    assert model.active is False
+    assert model.inactive_reason == source.inactive_reason
+
+
+def test_mapper_restores_inactive_reason_to_domain() -> None:
+    source = create_source()
+    source.active = False
+    source.inactive_reason = "Automated retrieval blocked."
+
+    model = SourceMapper.to_model(source)
+    restored_source = SourceMapper.to_domain(model)
+
+    assert restored_source.active is False
+    assert restored_source.inactive_reason == source.inactive_reason
+    assert restored_source == source
+
+
+def test_mapper_preserves_default_inactive_reason() -> None:
+    source = create_source()
+
+    model = SourceMapper.to_model(source)
+    restored_source = SourceMapper.to_domain(model)
+
+    assert source.inactive_reason is None
+    assert model.inactive_reason is None
+    assert restored_source.inactive_reason is None

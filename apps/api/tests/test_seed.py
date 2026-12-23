@@ -1,8 +1,14 @@
+from datetime import UTC, datetime
 from uuid import uuid4
 
 from app.database import seed as seed_module
 from app.domain.organization import Organization
-from app.domain.source import ConnectorType, Source, SourceType
+from app.domain.source import (
+    ConnectorType,
+    Source,
+    SourceHealthStatus,
+    SourceType,
+)
 
 
 class FakeOrganizationRepository:
@@ -85,6 +91,13 @@ def test_seed_updates_existing_source_when_registry_url_changes(
         source_type=SourceType.STANDARDS,
         connector_type=ConnectorType.RSS,
         active=False,
+        inactive_reason="Previous feed URL no longer available.",
+        health_status=SourceHealthStatus.DEGRADED,
+        last_attempt_at=datetime(2026, 11, 24, 12, 0, tzinfo=UTC),
+        last_success_at=datetime(2026, 11, 23, 12, 0, tzinfo=UTC),
+        consecutive_failures=3,
+        consecutive_empty_results=2,
+        last_error="HTTP 404 Not Found",
     )
 
     FakeSourceRepository.existing_source = existing_source
@@ -190,3 +203,86 @@ def test_seed_updates_existing_source_when_registry_url_changes(
     assert updated.id == existing_source.id
     assert updated.url == "https://www.w3.org/WAI/feed.xml"
     assert updated.active is True
+    assert updated.inactive_reason is None
+    assert updated.last_attempt_at == existing_source.last_attempt_at
+    assert updated.last_success_at == existing_source.last_success_at
+    assert updated.consecutive_failures == 3
+    assert updated.consecutive_empty_results == 2
+    assert updated.last_error == existing_source.last_error
+    assert updated.health_status == SourceHealthStatus.DEGRADED
+
+def test_seed_deactivates_removed_source_without_losing_telemetry(
+    monkeypatch,
+) -> None:
+    existing_source = Source(
+        id=uuid4(),
+        organization_id=uuid4(),
+        name="Removed Source",
+        url="https://example.com/feed.xml",
+        source_type=SourceType.NEWS,
+        connector_type=ConnectorType.RSS,
+        active=True,
+        health_status=SourceHealthStatus.DEGRADED,
+        last_attempt_at=datetime(2026, 11, 24, 12, 0, tzinfo=UTC),
+        last_success_at=datetime(2026, 11, 23, 12, 0, tzinfo=UTC),
+        consecutive_failures=3,
+        consecutive_empty_results=2,
+        last_error="HTTP 503 Service Unavailable",
+    )
+
+    monkeypatch.setattr(
+        FakeSourceRepository,
+        "existing_source",
+        existing_source,
+    )
+
+    monkeypatch.setattr(
+        FakeSourceRepository,
+        "updated_source",
+        None,
+    )
+
+    monkeypatch.setattr(
+        seed_module,
+        "SessionLocal",
+        lambda: FakeSession(),
+    )
+
+    monkeypatch.setattr(
+        seed_module,
+        "SqlAlchemyOrganizationRepository",
+        lambda session: FakeOrganizationRepository(),
+    )
+
+    monkeypatch.setattr(
+        seed_module,
+        "SqlAlchemySourceRepository",
+        lambda session: FakeSourceRepository(),
+    )
+
+    monkeypatch.setattr(
+        seed_module,
+        "load_organizations",
+        lambda: [],
+    )
+
+    monkeypatch.setattr(
+        seed_module,
+        "load_sources",
+        lambda: [],
+    )
+
+    seed_module.seed()
+
+    updated = FakeSourceRepository.updated_source
+
+    assert updated is not None
+    assert updated.id == existing_source.id
+    assert updated.active is False
+    assert updated.inactive_reason == "Source removed from the registry."
+    assert updated.health_status == existing_source.health_status
+    assert updated.last_attempt_at == existing_source.last_attempt_at
+    assert updated.last_success_at == existing_source.last_success_at
+    assert updated.consecutive_failures == 3
+    assert updated.consecutive_empty_results == 2
+    assert updated.last_error == existing_source.last_error
