@@ -48,3 +48,15 @@
   inactive_reason: >-
     Previous automated retrieval attempts returned HTTP 403 Forbidden
     with an anti-bot challenge page.
+
+- organization: webaim
+  name: WebAIM Blog
+  url: https://webaim.org/blog/feed/
+  connector_type: rss
+  source_type: blog
+  authority_score: 95
+  refresh_minutes: 240
+  active: true
+  health_status: healthy
+  description: Practical accessibility guidance, research, techniques, and professional insights.
+  
